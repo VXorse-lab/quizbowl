@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quiz
+      POSTGRES_PASSWORD: quiz
+      POSTGRES_DB: quiz
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quiz"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgres://quiz:quiz@db:5432/quiz
+      DUMP_PATH: /data/dump.json.xz        # imported automatically on first boot if the table is empty
+      # TURN_URL: turn:turn.example.com:3478
+      # TURN_USERNAME: user
+      # TURN_CREDENTIAL: pass
+    volumes:
+      - ./data:/data:ro                     # put your dump at ./data/dump.json.xz
+
+volumes:
+  pgdata:
