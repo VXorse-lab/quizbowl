@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { getPlayerKey } from '../identity.js';
 
 const EMPTY_Q = { info: null, words: [], total: 0, answer: null, revealedBefore: 0 };
+const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
 /** Owns the socket and mirrors the server's room state. The server is the single source of truth. */
 export function useGame(roomId, name) {
@@ -26,7 +27,8 @@ export function useGame(roomId, name) {
   const key = useRef(getPlayerKey()).current;
 
   useEffect(() => {
-    const s = io({ transports: ['websocket', 'polling'] });
+    // CONNECT TO RENDER BACKEND
+    const s = io(SERVER_URL, { transports: ['websocket', 'polling'] });
     setSocket(s);
 
     const startTimer = (ms) => setTimer(ms == null ? null : { endsAt: Date.now() + ms, total: ms });
