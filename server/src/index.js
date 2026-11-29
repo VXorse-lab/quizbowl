@@ -12,6 +12,7 @@ import { pool, ensureSchema, questionCount, waitForDb } from './db.js';
 import { importDump } from './importer.js';
 import { getSubjectTree, sanitizeFilter } from './filters.js';
 import { Room } from './room.js';
+import { corsMiddleware, parseOrigins, isAllowed } from './cors.js';
 import { registerVoice, leave as leaveVoice, voiceMembers } from './voice.js';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -21,14 +22,17 @@ const ROOM_RE = /^[a-z0-9-]{1,32}$/i;
 
 const app = express();
 const httpServer = createServer(app);
+const ORIGINS = parseOrigins(process.env.CORS_ORIGIN);
 const io = new Server(httpServer, {
-  // Same-origin by default. Set CORS_ORIGIN="https://your-cdn.example" if the client is hosted elsewhere.
-  cors: process.env.CORS_ORIGIN ? { origin: process.env.CORS_ORIGIN.split(',') } : undefined,
+  // Same-origin by default. Set CORS_ORIGIN="https://your-site.vercel.app" if the client is hosted elsewhere.
+  cors: ORIGINS.length ? { origin: (origin, cb) => cb(null, !origin || isAllowed(origin, ORIGINS)) } : undefined,
 });
 
 const status = { importing: false, importError: null };
 
 /* ---------- REST ---------- */
+
+app.use('/api', corsMiddleware(ORIGINS));
 
 app.get('/healthz', (_req, res) => res.json({ ok: true, ...status }));
 
@@ -166,7 +170,11 @@ io.on('connection', (socket) => {
 async function main() {
   await waitForDb();
   await ensureSchema();
-  httpServer.listen(PORT, () => console.log(`Listening on :${PORT}`));
+  httpServer.listen(PORT, () => {
+    console.log(`Listening on :${PORT}`);
+    console.log(ORIGINS.length ? `CORS allowed origins: ${ORIGINS.join(', ')}` : 'CORS_ORIGIN not set: /api allows any origin, Socket.IO is same-origin only');
+    getSubjectTree().catch((e) => console.warn('Subject cache warm-up failed:', e.message)); // first user shouldn't pay for it
+  });
 
   // "Load the JSONL dump into the database on initialization" — only when the table is empty.
   if ((await questionCount()) === 0) {
