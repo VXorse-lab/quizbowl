@@ -6,6 +6,8 @@ import VoicePanel from './VoicePanel.jsx';
 import Brand from './Brand.jsx';
 import Backdrop from './Backdrop.jsx';
 
+const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+
 function Countdown({ timer }) {
   const [, force] = useState(0);
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function GameRoom({ roomId, name, onNameChange }) {
   const [reportMsg, setReportMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/subjects').then((r) => r.json()).then(setTree).catch(() => {});
+    fetch(`${SERVER_URL}/api/subjects`).then((r) => r.json()).then(setTree).catch(() => {});
   }, []);
 
   const iAmBuzzer = buzzer === key;
