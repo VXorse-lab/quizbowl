@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import GameRoom from './components/GameRoom.jsx';
 import Brand from './components/Brand.jsx';
 import Backdrop from './components/Backdrop.jsx';
+import ThemeSwitcher from './components/ThemeSwitcher.jsx';
 import { getSavedName, saveName } from './identity.js';
 
 const roomFromPath = () => {
@@ -34,6 +35,7 @@ export default function App() {
     <div className="landing">
       <Backdrop />
       <div className="kente" aria-hidden="true" />
+      <div className="landing-theme"><ThemeSwitcher /></div>
       <main className="landing-grid">
         <section className="landing-hero">
           <Brand />
