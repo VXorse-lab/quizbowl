@@ -5,6 +5,7 @@ import SubjectFilter from './SubjectFilter.jsx';
 import VoicePanel from './VoicePanel.jsx';
 import Brand from './Brand.jsx';
 import Backdrop from './Backdrop.jsx';
+import ThemeSwitcher from './ThemeSwitcher.jsx';
 import { getJSON } from '../api.js';
 
 function Countdown({ timer }) {
@@ -101,6 +102,7 @@ export default function GameRoom({ roomId, name, onNameChange }) {
       <header className="topbar">
         <Brand small />
         <div className="row gap wrap">
+          <ThemeSwitcher />
           <span className="chip room-chip">Room {roomId}</span>
           <button className="link" onClick={() => navigator.clipboard?.writeText(window.location.href)}>Copy invite link</button>
           <span className={`pill ${connected ? 'ok' : 'bad'}`}>{connected ? 'Connected' : 'Reconnecting'}</span>
