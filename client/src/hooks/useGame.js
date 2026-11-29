@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { SERVER_URL } from '../api.js';
 import { getPlayerKey } from '../identity.js';
 
 const EMPTY_Q = { info: null, words: [], total: 0, answer: null, revealedBefore: 0 };
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
 /** Owns the socket and mirrors the server's room state. The server is the single source of truth. */
 export function useGame(roomId, name) {
