@@ -8,8 +8,8 @@ const sameCI = (a, b) => a.toLowerCase() === b.toLowerCase();
  *
  * Model (matches the server query):  category IN categories  AND  subcategory NOT IN excludedSubcategories
  */
-export default function SubjectFilter({ tree, filter, onApply }) {
-  const allCats = useMemo(() => tree?.categories.map((c) => c.name) ?? [], [tree]);
+export default function SubjectFilter({ tree, status = 'ready', error = '', onRetry, filter, onApply }) {
+  const allCats = useMemo(() => tree?.categories?.map((c) => c.name) ?? [], [tree]);
   const [cats, setCats] = useState(new Set());
   const [excluded, setExcluded] = useState(new Set());
   const [diffs, setDiffs] = useState(new Set());
@@ -23,8 +23,18 @@ export default function SubjectFilter({ tree, filter, onApply }) {
     setDiffs(new Set(filter.difficulties));
   }, [tree, filter, allCats]);
 
-  if (!tree) return <p className="muted">Loading subjects…</p>;
-  if (!tree.categories.length) return <p className="muted">No questions loaded yet. Import the dump first.</p>;
+  if (!tree && status === 'loading') {
+    return <p className="muted">Loading subjects… the server may be waking up, which can take up to a minute.</p>;
+  }
+  if (!tree) {
+    return (
+      <div className="error-box">
+        <p className="error">Couldn’t load subjects: {error || 'no answer from the server'}.</p>
+        <button type="button" onClick={onRetry}>Try again</button>
+      </div>
+    );
+  }
+  if (!tree.categories.length) return <p className="muted">No questions are in the database yet. Import the dump, then reload.</p>;
 
   const toggle = (set, setter, v) => {
     const n = new Set(set);
