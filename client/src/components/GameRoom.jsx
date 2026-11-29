@@ -1,12 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useGame } from '../hooks/useGame.js';
 import { useVoice } from '../hooks/useVoice.js';
 import SubjectFilter from './SubjectFilter.jsx';
 import VoicePanel from './VoicePanel.jsx';
 import Brand from './Brand.jsx';
 import Backdrop from './Backdrop.jsx';
-
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+import { getJSON } from '../api.js';
 
 function Countdown({ timer }) {
   const [, force] = useState(0);
@@ -27,6 +26,8 @@ export default function GameRoom({ roomId, name, onNameChange }) {
   const { socket, connected, key, players, settings, phase, paused, q, buzzer, lastResult, timer, prompting, error, chat, liveChat, answerText, actions } = game;
   const voice = useVoice(socket); // independent of the game: shares only the socket
   const [tree, setTree] = useState(null);
+  const [treeStatus, setTreeStatus] = useState('loading'); // loading | ready | error
+  const [treeError, setTreeError] = useState('');
   const [showFilter, setShowFilter] = useState(false);
   const [guess, setGuess] = useState('');
   const inputRef = useRef(null);
@@ -37,9 +38,14 @@ export default function GameRoom({ roomId, name, onNameChange }) {
   const [reporting, setReporting] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
 
-  useEffect(() => {
-    fetch(`${SERVER_URL}/api/subjects`).then((r) => r.json()).then(setTree).catch(() => {});
+  const loadSubjects = useCallback(() => {
+    setTreeStatus('loading');
+    setTreeError('');
+    getJSON('/api/subjects', { validate: (d) => Array.isArray(d?.categories) })
+      .then((t) => { setTree(t); setTreeStatus('ready'); })
+      .catch((e) => { setTreeError(e.message); setTreeStatus('error'); });
   }, []);
+  useEffect(() => { loadSubjects(); }, [loadSubjects]);
 
   const iAmBuzzer = buzzer === key;
   const buzzerName = players.find((p) => p.key === buzzer)?.name;
@@ -177,7 +183,7 @@ export default function GameRoom({ roomId, name, onNameChange }) {
                 {settings.filter.excludedSubcategories.length ? ` — excluding ${settings.filter.excludedSubcategories.join(', ')}` : ''}
               </p>
             )}
-            {showFilter && <SubjectFilter tree={tree} filter={settings?.filter} onApply={(f) => { actions.setSettings({ filter: f }); setShowFilter(false); }} />}
+            {showFilter && <SubjectFilter tree={tree} status={treeStatus} error={treeError} onRetry={loadSubjects} filter={settings?.filter} onApply={(f) => { actions.setSettings({ filter: f }); setShowFilter(false); }} />}
           </section>
         </main>
 
