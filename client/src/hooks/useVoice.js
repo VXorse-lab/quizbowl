@@ -1,10 +1,8 @@
+import { SERVER_URL } from '../api.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const SPEAK_ON = 0.04; // RMS thresholds with hysteresis so the indicator doesn't flicker
 const SPEAK_OFF = 0.02;
-
-// ADDED THIS LINE FOR RENDER BACKEND
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
 /**
  * Mesh WebRTC voice. The Socket.IO server only relays offers/answers/ICE.
@@ -95,7 +93,6 @@ export function useVoice(socket) {
     if (!socket || joinedRef.current) return;
     setError(null);
     try {
-      // UPDATED THIS FETCH TO USE SERVER_URL
       const cfg = await fetch(`${SERVER_URL}/api/config`).then((r) => r.json()).catch(() => null);
       if (cfg?.iceServers) ice.current = cfg.iceServers;
 
