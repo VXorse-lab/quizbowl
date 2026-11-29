@@ -61,10 +61,9 @@ export async function drawQuestions(filter, seenIds = [], n = 20) {
 }
 
 let subjectCache = { at: 0, value: null };
+let inflight = null;
 
-/** Category -> subcategory tree with counts, for the Subject Filter UI. Cached 5 minutes. */
-export async function getSubjectTree() {
-  if (subjectCache.value && Date.now() - subjectCache.at < 5 * 60_000) return subjectCache.value;
+async function buildSubjectTree() {
   const { rows } = await pool.query(
     `SELECT category, subcategory, count(*)::int AS n FROM questions GROUP BY 1, 2 ORDER BY 1, 2`,
   );
@@ -78,7 +77,19 @@ export async function getSubjectTree() {
   const diff = await pool.query(
     `SELECT difficulty AS name, count(*)::int AS count FROM questions WHERE difficulty <> '' GROUP BY 1 ORDER BY 2 DESC`,
   );
-  const value = { categories: [...byCat.values()].filter((c) => c.name), difficulties: diff.rows };
-  if (value.categories.length) subjectCache = { at: Date.now(), value };
-  return value;
+  return { categories: [...byCat.values()].filter((c) => c.name), difficulties: diff.rows };
+}
+
+/** Category -> subcategory tree with counts, for the Subject Filter UI. Cached 5 minutes; concurrent calls share one query. */
+export async function getSubjectTree() {
+  if (subjectCache.value && Date.now() - subjectCache.at < 5 * 60_000) return subjectCache.value;
+  if (!inflight) {
+    inflight = buildSubjectTree()
+      .then((value) => {
+        if (value.categories.length) subjectCache = { at: Date.now(), value };
+        return value;
+      })
+      .finally(() => { inflight = null; });
+  }
+  return inflight;
 }
