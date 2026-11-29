@@ -1,41 +1,56 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 const THEMES = [
-  { id: 'kente', label: 'Kente' },
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
+  { id: "ghana", label: "Ghana / Kente" },
+  { id: "white", label: "Light" },
+  { id: "blue", label: "Blue" },
+  { id: "midnight", label: "Midnight / Dark" },
 ];
 
-export default function ThemeSwitcher() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('quizbowl-theme') || 'kente';
-    } catch {
-      return 'kente';
-    }
-  });
+const STORAGE_KEY = "quizbowl-theme";
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (!theme || theme === "ghana") {
+    root.removeAttribute("data-theme");
+  } else {
+    root.setAttribute("data-theme", theme);
+  }
+}
+
+export default function ThemeSwitcher({ className = "" }) {
+  const [theme, setTheme] = useState("ghana");
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const saved = window.localStorage.getItem(STORAGE_KEY) || "ghana";
+    const valid = THEMES.some((t) => t.id === saved) ? saved : "ghana";
+    setTheme(valid);
+    applyTheme(valid);
+  }, []);
+
+  function handleSelect(nextTheme) {
+    setTheme(nextTheme);
+    applyTheme(nextTheme);
     try {
-      localStorage.setItem('quizbowl-theme', theme);
+      window.localStorage.setItem(STORAGE_KEY, nextTheme);
     } catch {
-      // ignore storage errors in restricted contexts
+      // ignore storage errors in restricted browsing modes
     }
-  }, [theme]);
+  }
 
   return (
-    <div className="theme-switcher" role="group" aria-label="Theme switcher">
+    <div className={`theme-switcher ${className}`.trim()} role="group" aria-label="Theme switcher">
       {THEMES.map((t) => (
         <button
           key={t.id}
           type="button"
-          className={theme === t.id ? 'theme-btn active' : 'theme-btn'}
+          data-t={t.id}
+          aria-label={t.label}
           aria-pressed={theme === t.id}
-          onClick={() => setTheme(t.id)}
-        >
-          {t.label}
-        </button>
+          title={t.label}
+          className={`swatch ${theme === t.id ? "on" : ""}`}
+          onClick={() => handleSelect(t.id)}
+        />
       ))}
     </div>
   );
